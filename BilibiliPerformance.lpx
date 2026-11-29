@@ -1,35 +1,75 @@
 #!name=哔哩哔哩去广告
-#!desc=开屏、首页推荐、竖屏及部分直播广告净化，性能优先
-#!author=OpenAI (independent implementation); reference: kokoryh / 可莉; UserC23
-#!tag=去广告
-#!system=iOS, iPadOS
-#!system_version=15
-#!loon_version=3.5.1(978)
+#!desc=开屏、推荐、搜索、动态、视频及评论广告净化，性能优先
+#!author=ClydeTime[https://github.com/ClydeTime],VirgilClyne[https://github.com/VirgilClyne],app2smile[https://github.com/app2smile],RuCu6[https://github.com/RuCu6],Maasea[https://github.com/Maasea]
+#!homepage=https://github.com/Biliverse/ADBlock
 #!openUrl=https://apps.apple.com/cn/app/id736536022
 #!icon=https://raw.githubusercontent.com/andykeppel/loon-plugins/bd7beb8236d923070a3e2dee1ad3c2804a615079/icons/BiliBili.png?v=official-20261110
+#!tag=Biliverse
+#!system=iOS,iPadOS
+#!system_version=15
+#!version=2.0.0
 #!date=2026-11-29
-# 独立实现，非可莉官方发布。参考接口资料：
-# https://github.com/kokoryh/Script
-# https://github.com/lizhian/loon-plugin
-# https://github.com/UserC23/bilibili-ads-loon
-# 只使用本插件测试；其他 B 站插件可能重新引入 MITM 和脚本。
+# Modified by andykeppel repository / ChatGPT; based on Biliverse ADBlock v0.7.5, Apache-2.0.
+# Original: https://github.com/Biliverse/ADBlock/tree/v0.7.5
+# License: https://github.com/andykeppel/loon-plugins/blob/main/licenses/Biliverse-ADBlock-LICENSE.txt
+# Changes: upstream request/response bundles retained; reduced script dispatch and MITM scope; tracking off; arguments preferred.
+# Loon 3.5.1+ required by upstream native rewrite syntax. Use only one Bilibili ad blocker.
+
+[Argument]
+Splash = switch,true,tag=[开屏] 去除广告
+Feed.AD = switch,true,tag=[推荐] 去除广告
+Feed.Activity = switch,false,tag=[推荐] 去除“活动大图”
+Feed.Vertical = switch,false,tag=[推荐] 去除竖屏视频
+Feed.BlockUpLiveList = input,"",tag=[推荐] 屏蔽UP主直播推广
+Feed.Story = switch,true,tag=[首页] 去除短视频流广告
+Feed.StoryCommercial = switch,true,tag=[首页] 去除Story商业按钮
+Search.AD = switch,true,tag=[搜索] 去除广告
+Search.Tracking = switch,false,tag=[搜索] 移除响应跟踪参数
+Search.HotSearch = switch,true,tag=[搜索] 去除“热搜”
+PGC.AD = switch,true,tag=[番剧电影] 去除广告
+Xlive.AD = switch,true,tag=[直播] 去除广告
+Xlive.RemoveTrackingCallbacks = switch,false,tag=[直播] 移除推荐回调
+Xlive.RemovePreloadTracking = switch,false,tag=[直播] 移除预载链接trackid
+Dynamic.HotTopics = switch,false,tag=[动态] 去除“热门话题”
+Dynamic.MostVisited = switch,false,tag=[动态] 去除“最常访问”
+Dynamic.MostVisitedLiveOnly = switch,false,tag=[动态] “最常访问”仅显示直播
+Dynamic.AdCard = switch,true,tag=[动态] 去除广告卡片
+Dynamic.PersonalAdCard = switch,false,tag=[动态] 去除个人流广告卡片
+View.AD = switch,true,tag=[视频] 去除播放页广告
+DM.Command = switch,false,tag=[弹幕] 去除交互式弹幕
+DM.Colorful = switch,false,tag=[弹幕] 替换彩色弹幕
+DM.Airborne = switch,false,tag=[弹幕] 空降助手
+Reply.AD = switch,true,tag=[评论] 去除广告
+Reply.CommercialLinks = switch,false,tag=[评论] 禁用普通评论商业跳转
+Reply.SubjectDescriptionCommercial = switch,false,tag=[评论] 隐藏编辑器商品能力
+Privacy.Tracking = switch,false,tag=[隐私] 移除响应链接跟踪参数
+Privacy.BlockBiliCommercial = switch,false,tag=[隐私] 阻止B站商业上报
+Privacy.BlockThirdParty = switch,false,tag=[隐私] 阻止第三方广告归因
+Privacy.Strict = switch,false,tag=[隐私] 严格模式
+Storage = select,"Argument","PersistentStore","database",tag=[储存] 配置类型
+LogLevel = select,"OFF","ERROR","WARN","INFO","DEBUG","ALL",tag=[调试] 日志等级
 
 [Rewrite]
-# 开屏列表：返回符合已知结构的空广告计划，避免下载大体积素材。
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/list(\?|$)/i then response.body.mock("json", `{"code":0,"message":"OK","ttl":1,"data":{"max_time":0,"min_interval":31536000,"pull_interval":31536000,"keep_ids":[],"show":[],"list":[{}],"splash_request_id":""}}`, 200)
-^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/brand\/list(\?|$) reject-dict
-^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/(show|event\/list2)(\?|$) response-body-json-jq '. as $original | try (if (.data | type) == "object" then .data |= (if has("show") and (.show | type) == "array" then .show = [] else . end | if has("event_list") and (.event_list | type) == "array" then .event_list = [] else . end) else . end) catch $original'
+response if ${url} ~= /^https?:\/\/(grpc\.biliapi\.net|app\.biliapi\.net|app\.bilibili\.com|app\.biliapi\.com)\/bilibili\.app\.interface\.v1\.Search\/DefaultWords$/ then response.body.mock("text", "AAAAAAA=", 200, true) | response.header.set("Content-Type", "application/grpc") | response.header.set("grpc-status", "0")
+# 去除搜索中的大家都在搜
+^https?:\/\/api\.vc\.bilibili\.com\/search_svr\/v\d\/Search\/recommend_words - reject-dict
+^https:\/\/api\.live\.bilibili\.com\/xlive\/e-commerce-interface\/v1\/ecommerce-user\/get_shopping_info\? - reject-dict
+# 番剧页可能弹出的HTML广告
+^https:\/\/api\.bilibili\.com\/pgc\/activity\/deliver\/material\/receive\? mock-response-body data-type=text status-code=200 data="{"code":0,"data":{"closeType":"close_win","container":[],"showTime":""},"message":"success"}"
+# iPad端番剧推荐列表上方广告
+^https:\/\/api\.bilibili\.com\/pgc\/view\/v2\/app\/season\? response-body-json-jq 'del(.data.payment)'
 
-# 首页和竖屏：仅明确广告标记；不因 ad_info 存在而删除普通直播。
-^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index(\?|$) response-body-json-jq 'def positive: (try tonumber catch 0) > 0; def adflag: . == true or . == 1 or . == "1" or . == "true"; def adcard: if type != "object" then false else ((.is_ad | adflag) or ((.ad_info | if type == "object" then ((.is_ad | adflag) or (.creative_id | positive)) else false end)) or ([.card_goto,.goto,.card_type] | any(.[]; type == "string" and test("^(ad($|_)|vertical_ad($|_))|_ad_")))) end; . as $original | try (if (.data.items | type) == "array" then .data.items |= map(select(adcard | not)) else . end) catch $original'
-^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\/story(\?|$) response-body-json-jq 'def positive: (try tonumber catch 0) > 0; def adflag: . == true or . == 1 or . == "1" or . == "true"; def adcard: if type != "object" then false else ((.is_ad | adflag) or ((.ad_info | if type == "object" then ((.is_ad | adflag) or (.creative_id | positive)) else false end)) or ([.card_goto,.goto,.card_type] | any(.[]; type == "string" and test("^(ad($|_)|vertical_ad($|_))|_ad_")))) end; . as $original | try (if (.data.items | type) == "array" then .data.items |= map(select(adcard | not)) else . end) catch $original'
-^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\/story\/cart(\?|$) reject-dict
+[Script]
+http-request ^https?:\/\/app\.bili(bili\.com|api\.net)\/x\/v2\/feed\/index\? requires-body=0, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/request.bundle.js, tag=📺 BiliBili.ADBlock.request.json, argument=[{Splash},{Feed.AD},{Feed.Activity},{Feed.Vertical},{Feed.BlockUpLiveList},{Feed.Story},{Feed.StoryCommercial},{Search.AD},{Search.Tracking},{Search.HotSearch},{PGC.AD},{Xlive.AD},{Xlive.RemoveTrackingCallbacks},{Xlive.RemovePreloadTracking},{Dynamic.HotTopics},{Dynamic.MostVisited},{Dynamic.MostVisitedLiveOnly},{Dynamic.AdCard},{Dynamic.PersonalAdCard},{View.AD},{DM.Command},{DM.Colorful},{DM.Airborne},{Reply.AD},{Reply.CommercialLinks},{Reply.SubjectDescriptionCommercial},{Privacy.Tracking},{Privacy.BlockBiliCommercial},{Privacy.BlockThirdParty},{Privacy.Strict},{Storage},{LogLevel}]
+http-response ^https?:\/\/app\.bili(bili\.com|api\.net)\/x\/v2\/(splash\/(brand\/list|event\/list2|list|show)|feed\/index(\/(relate\/)?story)?|search\/square) requires-body=1, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/response.bundle.js, tag=📺 BiliBili.ADBlock.response.json, argument=[{Splash},{Feed.AD},{Feed.Activity},{Feed.Vertical},{Feed.BlockUpLiveList},{Feed.Story},{Feed.StoryCommercial},{Search.AD},{Search.Tracking},{Search.HotSearch},{PGC.AD},{Xlive.AD},{Xlive.RemoveTrackingCallbacks},{Xlive.RemovePreloadTracking},{Dynamic.HotTopics},{Dynamic.MostVisited},{Dynamic.MostVisitedLiveOnly},{Dynamic.AdCard},{Dynamic.PersonalAdCard},{View.AD},{DM.Command},{DM.Colorful},{DM.Airborne},{Reply.AD},{Reply.CommercialLinks},{Reply.SubjectDescriptionCommercial},{Privacy.Tracking},{Privacy.BlockBiliCommercial},{Privacy.BlockThirdParty},{Privacy.Strict},{Storage},{LogLevel}]
+http-response ^https?:\/\/api\.bili(bili\.com|api\.net)\/x\/(web-interface\/wbi\/index\/top\/feed\/rcmd|vip\/ads\/materials)\? requires-body=1, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/response.bundle.js, tag=📺 BiliBili.ADBlock.response.json, argument=[{Splash},{Feed.AD},{Feed.Activity},{Feed.Vertical},{Feed.BlockUpLiveList},{Feed.Story},{Feed.StoryCommercial},{Search.AD},{Search.Tracking},{Search.HotSearch},{PGC.AD},{Xlive.AD},{Xlive.RemoveTrackingCallbacks},{Xlive.RemovePreloadTracking},{Dynamic.HotTopics},{Dynamic.MostVisited},{Dynamic.MostVisitedLiveOnly},{Dynamic.AdCard},{Dynamic.PersonalAdCard},{View.AD},{DM.Command},{DM.Colorful},{DM.Airborne},{Reply.AD},{Reply.CommercialLinks},{Reply.SubjectDescriptionCommercial},{Privacy.Tracking},{Privacy.BlockBiliCommercial},{Privacy.BlockThirdParty},{Privacy.Strict},{Storage},{LogLevel}]
+http-response ^https?:\/\/api\.bili(bili\.com|api\.net)\/pgc\/page\/(bangumi|cinema\/tab\?) requires-body=1, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/response.bundle.js, tag=📺 BiliBili.ADBlock.response.json, argument=[{Splash},{Feed.AD},{Feed.Activity},{Feed.Vertical},{Feed.BlockUpLiveList},{Feed.Story},{Feed.StoryCommercial},{Search.AD},{Search.Tracking},{Search.HotSearch},{PGC.AD},{Xlive.AD},{Xlive.RemoveTrackingCallbacks},{Xlive.RemovePreloadTracking},{Dynamic.HotTopics},{Dynamic.MostVisited},{Dynamic.MostVisitedLiveOnly},{Dynamic.AdCard},{Dynamic.PersonalAdCard},{View.AD},{DM.Command},{DM.Colorful},{DM.Airborne},{Reply.AD},{Reply.CommercialLinks},{Reply.SubjectDescriptionCommercial},{Privacy.Tracking},{Privacy.BlockBiliCommercial},{Privacy.BlockThirdParty},{Privacy.Strict},{Storage},{LogLevel}]
+http-response ^https?:\/\/api\.live\.bilibili\.com\/xlive\/(app-room\/v1\/index\/getInfoByRoom|app-interface\/v2\/(index\/feed|room\/recList)) requires-body=1, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/response.bundle.js, tag=📺 BiliBili.ADBlock.response.json, argument=[{Splash},{Feed.AD},{Feed.Activity},{Feed.Vertical},{Feed.BlockUpLiveList},{Feed.Story},{Feed.StoryCommercial},{Search.AD},{Search.Tracking},{Search.HotSearch},{PGC.AD},{Xlive.AD},{Xlive.RemoveTrackingCallbacks},{Xlive.RemovePreloadTracking},{Dynamic.HotTopics},{Dynamic.MostVisited},{Dynamic.MostVisitedLiveOnly},{Dynamic.AdCard},{Dynamic.PersonalAdCard},{View.AD},{DM.Command},{DM.Colorful},{DM.Airborne},{Reply.AD},{Reply.CommercialLinks},{Reply.SubjectDescriptionCommercial},{Privacy.Tracking},{Privacy.BlockBiliCommercial},{Privacy.BlockThirdParty},{Privacy.Strict},{Storage},{LogLevel}]
+http-response ^https?:\/\/(grpc|app)\.bili(bili\.com|api\.net)\/bilibili\.app\.(view\.v1\.View\/View|viewunite\.v1\.View\/(View|AIRelateAsync))$ requires-body=1, binary-body-mode=1, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/response.bundle.js, tag=📺 BiliBili.ADBlock.view.response.grpc, argument=[{Splash},{Feed.AD},{Feed.Activity},{Feed.Vertical},{Feed.BlockUpLiveList},{Feed.Story},{Feed.StoryCommercial},{Search.AD},{Search.Tracking},{Search.HotSearch},{PGC.AD},{Xlive.AD},{Xlive.RemoveTrackingCallbacks},{Xlive.RemovePreloadTracking},{Dynamic.HotTopics},{Dynamic.MostVisited},{Dynamic.MostVisitedLiveOnly},{Dynamic.AdCard},{Dynamic.PersonalAdCard},{View.AD},{DM.Command},{DM.Colorful},{DM.Airborne},{Reply.AD},{Reply.CommercialLinks},{Reply.SubjectDescriptionCommercial},{Privacy.Tracking},{Privacy.BlockBiliCommercial},{Privacy.BlockThirdParty},{Privacy.Strict},{Storage},{LogLevel}]
+http-response ^https?:\/\/(grpc|app)\.bili(bili\.com|api\.net)\/bilibili\.app\.dynamic\.v2\.Dynamic\/Dyn(All|Video)$ requires-body=1, binary-body-mode=1, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/response.bundle.js, tag=📺 BiliBili.ADBlock.dynamic.response.grpc, argument=[{Splash},{Feed.AD},{Feed.Activity},{Feed.Vertical},{Feed.BlockUpLiveList},{Feed.Story},{Feed.StoryCommercial},{Search.AD},{Search.Tracking},{Search.HotSearch},{PGC.AD},{Xlive.AD},{Xlive.RemoveTrackingCallbacks},{Xlive.RemovePreloadTracking},{Dynamic.HotTopics},{Dynamic.MostVisited},{Dynamic.MostVisitedLiveOnly},{Dynamic.AdCard},{Dynamic.PersonalAdCard},{View.AD},{DM.Command},{DM.Colorful},{DM.Airborne},{Reply.AD},{Reply.CommercialLinks},{Reply.SubjectDescriptionCommercial},{Privacy.Tracking},{Privacy.BlockBiliCommercial},{Privacy.BlockThirdParty},{Privacy.Strict},{Storage},{LogLevel}]
+http-response ^https?:\/\/(grpc|app)\.bili(bili\.com|api\.net)\/bilibili\.polymer\.app\.search\.v1\.Search\/SearchAll$ requires-body=1, binary-body-mode=1, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/response.bundle.js, tag=📺 BiliBili.ADBlock.search.response.grpc, argument=[{Splash},{Feed.AD},{Feed.Activity},{Feed.Vertical},{Feed.BlockUpLiveList},{Feed.Story},{Feed.StoryCommercial},{Search.AD},{Search.Tracking},{Search.HotSearch},{PGC.AD},{Xlive.AD},{Xlive.RemoveTrackingCallbacks},{Xlive.RemovePreloadTracking},{Dynamic.HotTopics},{Dynamic.MostVisited},{Dynamic.MostVisitedLiveOnly},{Dynamic.AdCard},{Dynamic.PersonalAdCard},{View.AD},{DM.Command},{DM.Colorful},{DM.Airborne},{Reply.AD},{Reply.CommercialLinks},{Reply.SubjectDescriptionCommercial},{Privacy.Tracking},{Privacy.BlockBiliCommercial},{Privacy.BlockThirdParty},{Privacy.Strict},{Storage},{LogLevel}]
+http-response ^https:\/\/(grpc|app)\.bili(bili\.com|api\.net)\/bilibili\.main\.community\.reply\.v1\.Reply\/MainList$ requires-body=1, binary-body-mode=1, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/response.bundle.js, tag=📺 BiliBili.ADBlock.reply.response.grpc, argument=[{Splash},{Feed.AD},{Feed.Activity},{Feed.Vertical},{Feed.BlockUpLiveList},{Feed.Story},{Feed.StoryCommercial},{Search.AD},{Search.Tracking},{Search.HotSearch},{PGC.AD},{Xlive.AD},{Xlive.RemoveTrackingCallbacks},{Xlive.RemovePreloadTracking},{Dynamic.HotTopics},{Dynamic.MostVisited},{Dynamic.MostVisitedLiveOnly},{Dynamic.AdCard},{Dynamic.PersonalAdCard},{View.AD},{DM.Command},{DM.Colorful},{DM.Airborne},{Reply.AD},{Reply.CommercialLinks},{Reply.SubjectDescriptionCommercial},{Privacy.Tracking},{Privacy.BlockBiliCommercial},{Privacy.BlockThirdParty},{Privacy.Strict},{Storage},{LogLevel}]
 
-# 直播广告；保留房间正常数据和普通直播卡。
-^https:\/\/api\.live\.bilibili\.com\/xlive\/e-commerce-interface\/v1\/ecommerce-user\/get_shopping_info(\?|$) reject-dict
-^https:\/\/api\.live\.bilibili\.com\/xlive\/app-interface\/v2\/index\/feed(\?|$) response-body-json-jq 'def positive: (try tonumber catch 0) > 0; def adflag: . == true or . == 1 or . == "1" or . == "true"; def adcard: if type != "object" then false else ((.is_ad | adflag) or ((.ad_info | if type == "object" then ((.is_ad | adflag) or (.creative_id | positive)) else false end)) or ([.card_goto,.goto,.card_type] | any(.[]; type == "string" and test("^(ad($|_)|vertical_ad($|_))|_ad_")))) end; . as $original | try (if (.data.card_list | type) == "array" then .data.card_list |= map(select((if type == "object" then (.card_type == "activity_card_v1" or (.card_data.small_card_v1.is_ad | adflag)) else false end) | not)) else . end) catch $original'
-^https:\/\/api\.live\.bilibili\.com\/xlive\/app-room\/v1\/index\/getInfoByRoom(\?|$) response-body-json-jq '. as $original | try (if (.data | type) == "object" then del(.data.activity_banner_info,.data.ad_livegame_info) else . end) catch $original'
-
-# 不拦截备用 API 域名、HTTPDNS、CDN 或 gRPC；不修改会员身份及请求头。
 [MitM]
-hostname=app.bilibili.com, api.live.bilibili.com
+hostname = api.live.bilibili.com, api.vc.bilibili.com, app.bilibili.com, app.biliapi.net, app.biliapi.com, api.bilibili.com, api.biliapi.net, grpc.biliapi.net
+h2 = true
