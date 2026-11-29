@@ -1,0 +1,34 @@
+#!name=哔哩哔哩去广告 · 性能优先版
+#!desc=独立轻量测试版 v1.0.0。参考可莉渠道 kokoryh 2026-10-02 版的接口设计；仅处理明确广告和少量 JSON，不处理评论、动态、播放、弹幕及 gRPC。无需远程脚本。
+#!author=OpenAI (independent implementation); reference: kokoryh / 可莉; UserC23
+#!tag=去广告
+#!system=iOS, iPadOS
+#!system_version=15
+#!loon_version=3.5.1(978)
+#!openUrl=https://apps.apple.com/app/id736536022
+#!date=2026-11-29
+# 独立实现，非可莉官方发布。参考接口资料：
+# https://github.com/kokoryh/Script
+# https://github.com/lizhian/loon-plugin
+# https://github.com/UserC23/bilibili-ads-loon
+# 只使用本插件测试；其他 B 站插件可能重新引入 MITM 和脚本。
+
+[Rewrite]
+# 开屏列表：返回符合已知结构的空广告计划，避免下载大体积素材。
+response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/list(\?|$)/i then response.body.mock("json", `{"code":0,"message":"OK","ttl":1,"data":{"max_time":0,"min_interval":31536000,"pull_interval":31536000,"keep_ids":[],"show":[],"list":[{}],"splash_request_id":""}}`, 200)
+^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/brand\/list(\?|$) reject-dict
+^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/(show|event\/list2)(\?|$) response-body-json-jq '. as $original | try (if (.data | type) == "object" then .data |= (if has("show") and (.show | type) == "array" then .show = [] else . end | if has("event_list") and (.event_list | type) == "array" then .event_list = [] else . end) else . end) catch $original'
+
+# 首页和竖屏：仅明确广告标记；不因 ad_info 存在而删除普通直播。
+^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index(\?|$) response-body-json-jq 'def positive: (try tonumber catch 0) > 0; def adflag: . == true or . == 1 or . == "1" or . == "true"; def adcard: if type != "object" then false else ((.is_ad | adflag) or ((.ad_info | if type == "object" then ((.is_ad | adflag) or (.creative_id | positive)) else false end)) or ([.card_goto,.goto,.card_type] | any(.[]; type == "string" and test("^(ad($|_)|vertical_ad($|_))|_ad_")))) end; . as $original | try (if (.data.items | type) == "array" then .data.items |= map(select(adcard | not)) else . end) catch $original'
+^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\/story(\?|$) response-body-json-jq 'def positive: (try tonumber catch 0) > 0; def adflag: . == true or . == 1 or . == "1" or . == "true"; def adcard: if type != "object" then false else ((.is_ad | adflag) or ((.ad_info | if type == "object" then ((.is_ad | adflag) or (.creative_id | positive)) else false end)) or ([.card_goto,.goto,.card_type] | any(.[]; type == "string" and test("^(ad($|_)|vertical_ad($|_))|_ad_")))) end; . as $original | try (if (.data.items | type) == "array" then .data.items |= map(select(adcard | not)) else . end) catch $original'
+^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\/story\/cart(\?|$) reject-dict
+
+# 直播广告；保留房间正常数据和普通直播卡。
+^https:\/\/api\.live\.bilibili\.com\/xlive\/e-commerce-interface\/v1\/ecommerce-user\/get_shopping_info(\?|$) reject-dict
+^https:\/\/api\.live\.bilibili\.com\/xlive\/app-interface\/v2\/index\/feed(\?|$) response-body-json-jq 'def positive: (try tonumber catch 0) > 0; def adflag: . == true or . == 1 or . == "1" or . == "true"; def adcard: if type != "object" then false else ((.is_ad | adflag) or ((.ad_info | if type == "object" then ((.is_ad | adflag) or (.creative_id | positive)) else false end)) or ([.card_goto,.goto,.card_type] | any(.[]; type == "string" and test("^(ad($|_)|vertical_ad($|_))|_ad_")))) end; . as $original | try (if (.data.card_list | type) == "array" then .data.card_list |= map(select((if type == "object" then (.card_type == "activity_card_v1" or (.card_data.small_card_v1.is_ad | adflag)) else false end) | not)) else . end) catch $original'
+^https:\/\/api\.live\.bilibili\.com\/xlive\/app-room\/v1\/index\/getInfoByRoom(\?|$) response-body-json-jq '. as $original | try (if (.data | type) == "object" then del(.data.activity_banner_info,.data.ad_livegame_info) else . end) catch $original'
+
+# 不拦截备用 API 域名、HTTPDNS、CDN 或 gRPC；不修改会员身份及请求头。
+[MitM]
+hostname=app.bilibili.com, api.live.bilibili.com
