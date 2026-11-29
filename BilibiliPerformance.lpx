@@ -1,11 +1,12 @@
-#!name=哔哩哔哩去广告 · 性能优先版
-#!desc=独立轻量测试版 v1.0.0。参考可莉渠道 kokoryh 2026-10-02 版的接口设计；仅处理明确广告和少量 JSON，不处理评论、动态、播放、弹幕及 gRPC。无需远程脚本。
+#!name=哔哩哔哩去广告
+#!desc=开屏、首页推荐、竖屏及部分直播广告净化，性能优先
 #!author=OpenAI (independent implementation); reference: kokoryh / 可莉; UserC23
 #!tag=去广告
 #!system=iOS, iPadOS
 #!system_version=15
 #!loon_version=3.5.1(978)
-#!openUrl=https://apps.apple.com/app/id736536022
+#!openUrl=https://apps.apple.com/cn/app/id736536022
+#!icon=https://raw.githubusercontent.com/andykeppel/loon-plugins/bd7beb8236d923070a3e2dee1ad3c2804a615079/icons/BiliBili.png?v=official-20261110
 #!date=2026-11-29
 # 独立实现，非可莉官方发布。参考接口资料：
 # https://github.com/kokoryh/Script
