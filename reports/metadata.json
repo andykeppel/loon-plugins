@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-28T02:28:32.104Z",
+  "checkedAt": "2026-11-30T01:46:52.386Z",
   "converter": "Script-Hub-Org/Script-Hub",
   "parserCommit": "bc1b8b05138adead482d87b284c58a34d8470503",
   "plugins": {
@@ -21,8 +21,8 @@
     },
     "WeiboEnhanced.plugin": {
       "source": "https://ddgksf2013.top/rewrite/WeiboEnhanced.conf",
-      "sourceSha256": "139573c163e192efbbce8a537f944025f3418141b5bfc259e34bc154f36feced",
-      "pluginSha256": "4957ab65fbb05f4bd2bc3b23791c4d6f73ab3c1002dd33ee39393e4a951b80ab",
+      "sourceSha256": "04292535a10e6589371709a77480831fc42bc3ef6d4b212e4942050440953ac6",
+      "pluginSha256": "c8d24a1d5a2c6df5de54aaae6a5bdd50526b69c3c60fd17f042e0fa3d5f96876",
       "remoteScriptUrls": [
         "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_json.js"
       ],
@@ -40,14 +40,14 @@
       "sourceIndicators": [],
       "note": "Static inspection only. Remote scripts can change independently; this is not a malware guarantee.",
       "originalScript": "https://ddgksf2013.top/scripts/weibo_json.js",
-      "originalScriptSha256": "c58f679b813f11d0a65270e20064d3d226cd7d9fa0941f4130f54609647a2702",
+      "originalScriptSha256": "08d0bbc6a2e1dfbab50a5e45a86c65598c32a7658a6f756a6b20ab8b3cb274f5",
       "mirroredScript": "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_json.js",
       "localPatches": []
     },
     "WeiboCombined.plugin": {
       "source": "https://ddgksf2013.top/rewrite/WeiboEnhanced.conf",
-      "sourceSha256": "139573c163e192efbbce8a537f944025f3418141b5bfc259e34bc154f36feced",
-      "pluginSha256": "1788c30f1f8d57b3e1ec47a7d8cbc3610ab66b22c6db8f2d4e327dba5521432a",
+      "sourceSha256": "04292535a10e6589371709a77480831fc42bc3ef6d4b212e4942050440953ac6",
+      "pluginSha256": "39b06e29c2159c2fc0e0c355af20fff873ac8d3f8c56ac81d265bdffaf8e23e0",
       "remoteScriptUrls": [
         "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_json.js",
         "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_activity_clean.js"
