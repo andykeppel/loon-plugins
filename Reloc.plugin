@@ -1,11 +1,16 @@
-#!name = Reloc 防回弹
-#!desc = 仅屏蔽苹果两个 Wi-Fi/基站辅助定位域名，降低远距离虚拟定位回弹概率。仅在需要虚拟定位时启用。
-#!system = iOS,iPadOS
-#!tag = 定位工具
+#!name=Reloc 防回弹
+#!desc=稳定远距离虚拟定位，防止 Wi-Fi 与基站辅助定位回弹。
+#!author=Reukix
+#!homepage=https://github.com/Reukix/Reloc
+#!openUrl=https://github.com/Reukix/Reloc
+#!icon=https://raw.githubusercontent.com/Reukix/Reloc/main/Reloc/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+#!system=iOS,iPadOS
+#!tag=定位工具
 
-# Source: Reloc Anti-Snapback in-app Loon export.
+# Source: https://github.com/Reukix/Reloc#远距离防回弹代理规则
+# Original in-app Loon rules; only enable during location testing.
+# Blocking these domains may affect normal location accuracy.
 # Do not block ls.apple.com or other Apple location services.
-# May affect real-location accuracy and availability while enabled.
 
 [Rule]
 DOMAIN,gs-loc.apple.com,REJECT
