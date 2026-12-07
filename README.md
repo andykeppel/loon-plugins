@@ -13,10 +13,13 @@ Loon plugins hosted by **andykeppel**. Upstream authors retain attribution. Thes
 | 极简汇率 | ddgksf2013 | https://raw.githubusercontent.com/andykeppel/loon-plugins/main/JiJianHuiLv.plugin |
 | 美团去广告 | ZenmoFeiShi (TG@ZenMoFiShi) | https://raw.githubusercontent.com/andykeppel/loon-plugins/main/MeiTuan.plugin |
 | Localdevvpn 本机回环 | 本仓库维护（参考 Loon 官方文档） | https://raw.githubusercontent.com/andykeppel/loon-plugins/main/Localdevvpn.plugin |
+| Reloc 防回弹 | Reukix | https://raw.githubusercontent.com/andykeppel/loon-plugins/main/Reloc.plugin |
 
 **墨鱼去开屏 2.0（StartUpAds）和 BiliBili 完整版/Lite 已从本仓库删除，不再同步。**
 
 **Localdevvpn**: 依照 [bb 的 dev-loopback 回环实现](https://github.com/ios151/Rewrite/blob/main/dev-loopback/modules/dev-loopback.lpx)，仅对 `10.7.0.1/32` 启用 `include-tun`，对 `10.7.0.1` 使用 `reflect`；同时设置 `ipv6-vif = off`。**此设置在插件启用期间关闭整个 Loon 的 IPv6 VIF（不是只关闭本机开发 App 的 IPv6），可能影响原生 IPv6 分流和 IPv6 TUN 流量；如需原有 IPv6 TUN 行为，请停用此插件。** 其余代理规则、DNS、脚本和 MitM 均不改动。需要 Loon 3.5.3(1007)+。**注意：启用期间所有 App 发往 10.7.0.1 的 IP 流量都会回环，不能按应用区分；若其他服务也使用此地址，可能冲突。** Loon 的 `[Argument]` 不能动态修改这两项地址；如需更改回环 IP，须修改插件源码。`#!source` 为可选元数据，此插件未声明，以避免从不同等效 GitHub URL 导入时出现来源警告。App Store: https://apps.apple.com/us/app/localdevvpn/id6755608044。
+
+**Reloc 防回弹**：保留 Reukix 原版两条定位域名拒绝规则；图标与项目链接来自原始仓库。Reloc 未在 App Store 上架，且上游已停止维护。本插件仅在定位开发调试时启用，不加入自动同步任务。
 
 ## Automatic source checks and manual update
 
