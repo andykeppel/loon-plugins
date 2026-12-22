@@ -47,25 +47,31 @@
     "WeiboCombined.plugin": {
       "source": "https://ddgksf2013.top/rewrite/WeiboEnhanced.conf",
       "sourceSha256": "04292535a10e6589371709a77480831fc42bc3ef6d4b212e4942050440953ac6",
-      "pluginSha256": "39b06e29c2159c2fc0e0c355af20fff873ac8d3f8c56ac81d265bdffaf8e23e0",
+      "pluginSha256": "9a1092addb4af39ee1434a7d327c81fe33716bd33e897440d35b9a7c9b259ce7",
       "remoteScriptUrls": [
+        "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_splash_clean.js",
         "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_json.js",
         "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_activity_clean.js"
       ],
       "hostnames": [
-        "hostname = api.weibo.cn, bootpreload.uve.weibo.com, bootrealtime.uve.weibo.com, wbapp.uve.weibo.com, mapi.weibo.cn, api.weibo.com, mapi.weibo.com"
+        "hostname = api.weibo.cn, bootpreload.uve.weibo.com, bootrealtime.uve.weibo.com, wbapp.uve.weibo.com, mapi.weibo.cn, api.weibo.com, mapi.weibo.com, boot.biz.weibo.com, sdkapp.uve.weibo.com"
       ],
       "referencedUrls": [
         "https://github.com/ddgksf2013",
         "https://apps.apple.com/cn/app/id350962117",
         "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/icons/WeiboEnhanced.png?v=official-20261110",
+        "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_splash_clean.js",
         "https://api\\.weibo\\.cn/__qx_weibo_settings__/(?:api/config)?(?=[?#]|$",
         "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_json.js",
         "https://api\\.weibo\\.cn/__qx_weibo_settings__/api/(?:save|reset)(?=[?#]|$",
         "https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_activity_clean.js"
       ],
       "sourceIndicators": [],
-      "note": "Static inspection only. Remote scripts can change independently; this is not a malware guarantee."
+      "note": "Static inspection only. Remote scripts can change independently; this is not a malware guarantee.",
+      "localPatches": [
+        "messageflow_activity",
+        "splash_supplement"
+      ]
     },
     "WeiboAds.plugin": {
       "source": "https://raw.githubusercontent.com/ddgksf2013/Rewrite/master/AdBlock/WeiboAds.conf",
