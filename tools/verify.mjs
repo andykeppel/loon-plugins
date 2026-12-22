@@ -154,3 +154,85 @@ const malformedResult = runActivityCleaner('{invalid-json');
 if (!malformedResult || Object.keys(malformedResult).length !== 0) throw new Error('Cleaner must fail open on malformed JSON');
 console.log('PASS: Weibo messageflow endpoint binding and promoted-message JSON filter');
 
+
+// Verify the supplement, including exact routing, exclusion of existing assistant
+// hooks, preserved SDK framing, and fail-open behavior for unrecognized responses.
+const {patchWeiboSplash} = await import('./weibo-splash.mjs');
+const base = 'https://raw.githubusercontent.com/andykeppel/loon-plugins/main';
+if (patchWeiboSplash(combinedPlugin, base) !== combinedPlugin) throw new Error('Weibo splash patch is not idempotent');
+const lines = combinedPlugin.split('\n');
+const routes = lines.flatMap(line => {
+  const s = line.match(/^http-response\s+(\S+)\s+script-path=([^,\s]+)/);
+  if (s) return [{regex: new RegExp(s[1]), destination: s[2].split('/').pop()}];
+  const r = line.match(/^(\^\S+)\s+-\s+(reject(?:-\w+)?)$/);
+  if (r) return [{regex: new RegExp(r[1]), destination: r[2]}];
+  return [];
+});
+const checkRoute = (url, want) => {
+  const matched = routes.filter(route => route.regex.test(url)).map(route => route.destination);
+  if (matched.join(',') !== (want || '')) throw new Error('Unexpected Weibo splash routing for ' + url + ': ' + matched);
+};
+const cases = [
+  ['https://api.weibo.cn/2/ad/preload?x=1', 'reject-dict'],
+  ['https://api.weibo.cn/10/ad/preload', 'reject-dict'],
+  ['https://sdkapp.uve.weibo.com/interface/sdk/sdkconfig.php?x=1', 'reject'],
+  ['https://boot.biz.weibo.com/v3/ad/realtime', 'reject-200'],
+  ['https://bootrealtime.uve.weibo.com/v12/ad/realtime?x=1', 'reject-200'],
+  ['https://boot.biz.weibo.com/v2/ad/preload', 'weibo_splash_clean.js'],
+  ['https://bootpreload.uve.weibo.com/v12/ad/preload?x=1', 'weibo_splash_clean.js'],
+  ['https://sdkapp.uve.weibo.com/interface/sdk/sdkad.php?x=1', 'weibo_splash_clean.js'],
+  ['https://wbapp.uve.weibo.com/interface/sdk/sdkad.php', 'weibo_splash_clean.js'],
+  ['https://sdkapp.uve.weibo.com/wbapplua/wbpullad.lua', 'weibo_splash_clean.js'],
+  ['https://bootpreload.uve.weibo.com/v2/ad/preload?x=1', 'weibo_json.js'],
+  ['https://bootrealtime.uve.weibo.com/v3/ad/realtime?x=1', 'weibo_json.js'],
+  ['https://wbapp.uve.weibo.com/wbapplua/wbpullad.lua?x=1', 'weibo_json.js'],
+  ['https://api.weibo.cn/2/statuses/container_timeline', 'weibo_json.js'],
+  ['https://api.weibo.cn/2/messageflow/notice', 'weibo_activity_clean.js'],
+  ['https://api.weibo.cn/2/ad/preload_extra', ''],
+  ['https://sdkapp.uve.weibo.com/interface/sdk/sdkad.php-extra', ''],
+  ['https://sdkapp.uve.weibo.com/interface/sdk/sdkconfig.php/extra', ''],
+  ['https://boot.biz.weibo.com/v3/ad/realtime_extra', ''],
+  ['https://notweibo.com/v2/ad/preload', ''],
+  ['https://bootpreload.uve.weibo.com.evil.example/v4/ad/preload', ''],
+  ['https://sdkapp.uve.weibo.com/interface/sdk/normal.php', ''],
+  ['https://api.weibo.cn/2/account/login', ''],
+  ['https://wx1.sinaimg.cn/some-image.jpg', '']
+];
+for (const [url, destination] of cases) checkRoute(url, destination);
+if (lines.filter(line => line === 'DOMAIN,adstrategy.biz.weibo.com,REJECT').length !== 1) throw new Error('Ad strategy domain rule missing or duplicated');
+const mitmHosts = lines.find(line => line.startsWith('hostname = ')).split('=')[1].split(',').map(host => host.trim());
+for (const host of ['boot.biz.weibo.com','sdkapp.uve.weibo.com','bootpreload.uve.weibo.com','bootrealtime.uve.weibo.com','wbapp.uve.weibo.com']) {
+  if (mitmHosts.filter(x => x === host).length !== 1) throw new Error('Missing or duplicate splash MITM hostname: ' + host);
+}
+if (plugin.includes('weibo_splash_clean.js') || adsPlugin.includes('weibo_splash_clean.js')) throw new Error('Local supplement must be exclusive to combined plugin');
+const splashCleaner = fs.readFileSync('scripts/weibo_splash_clean.js', 'utf8');
+function runSplash(url, body) {
+  let result, count = 0;
+  vm.runInNewContext(splashCleaner, {
+    $request: {url}, $response: {body},
+    $done(value) { result = value; count++; }
+  }, {timeout: 1000});
+  if (count !== 1) throw new Error('Splash cleaner called $done ' + count + ' times');
+  return result;
+}
+const preloadUrl = 'https://boot.biz.weibo.com/v2/ad/preload';
+const sdkUrl = 'https://sdkapp.uve.weibo.com/interface/sdk/sdkad.php?x=1';
+const luaUrl = 'https://sdkapp.uve.weibo.com/wbapplua/wbpullad.lua';
+const eq = (actual, expected, label) => {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error('Splash fixture failed: ' + label);
+};
+eq(JSON.parse(runSplash(preloadUrl, '{"ads":[{"id":1}],"last_ad_show_interval":5,"code":0,"other":42}').body),
+  {ads:[],last_ad_show_interval:86400,code:0,other:42}, 'preload preserves unrelated fields');
+eq(JSON.parse(runSplash(preloadUrl, '{"ads":[1],"last_ad_show_interval":100000}').body),
+  {ads:[],last_ad_show_interval:100000}, 'longer preload interval unchanged');
+const sdkResult = runSplash(sdkUrl, ' \n{"ads":[1],"show_push_splash_ad":true,"other":"ok"}\nOK\r\n').body;
+if (!sdkResult.startsWith(' \n') || !sdkResult.endsWith('\nOK\r\n')) throw new Error('SDK response framing changed');
+eq(JSON.parse(sdkResult.trim().replace(/OK$/, '').trim()), {ads:[],show_push_splash_ad:false,other:'ok'}, 'SDK suppresses advertisements');
+eq(JSON.parse(runSplash(luaUrl, '{"cached_ad":{"ads":[1],"timestamp":123},"other":true}').body),
+  {cached_ad:{ads:[],timestamp:123},other:true}, 'Lua only modifies cached ads');
+for (const body of ['not JSON','{invalid-json}','{"ads":null}', '{"ads":[]}', '{"other":true}', '{"ads":[1]}unexpected']) {
+  eq(runSplash(preloadUrl, body), {}, 'fail open/unchanged: ' + body);
+}
+eq(runSplash('https://bootpreload.uve.weibo.com/v2/ad/preload', '{"ads":[1]}'), {}, 'preserve original v2 hook');
+eq(runSplash('https://api.weibo.cn/2/statuses/container_timeline', '{"ads":[1]}'), {}, 'unrelated response');
+console.log('PASS: Weibo splash routing, exact domains, future-version fallback, SDK framing, JSON safety and original hook isolation');

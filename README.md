@@ -55,6 +55,6 @@ The GitHub repository and associated workflows are independent of Script Hub's i
 
 - 原版助手：WeiboEnhanced.plugin，仅同步墨鱼增强助手。
 - 原版去广告：WeiboAds.plugin，独立使用墨鱼原始去广告脚本（不包含助手设置入口）。
-- 历史合并版：WeiboCombined.plugin，保留自定义功能开关与附加消息动态过滤。
+- 合并版：WeiboCombined.plugin，保留自定义功能开关与附加消息动态过滤。自 2026-12-22 起，追加已知的开屏广告补充规则：广告策略专用域名、SDK 配置与广告接口、备用 boot 域名、旧助手未匹配的数字版本开屏接口。已由原助手处理的 v2 preload、v3 realtime、wbapp Lua 接口仍由原助手负责。补充脚本仅针对广告响应，保留正常字段及 SDK 的 JSON/OK 格式，异常格式原样放行。补充规则随合并版启用，不受原消息动态自定义开关控制；如出现误拦截可暂时改用原版助手。自动同步会重新应用该补丁，并通过端点路由、格式及过滤测试。真机效果仍需验证。
 
 注意：原版助手和合并版存在相同设置端点，不应同时启用；去广告版与另两版部分请求重叠，建议单独测试。

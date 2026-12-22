@@ -9,7 +9,22 @@
 [Argument]
 custom = switch,false,type=boolean,tag=自定义功能,desc=开启后额外净化消息动态广告和荐读
 
+[Rule]
+# 本仓库开屏补充 (Rule)
+DOMAIN,adstrategy.biz.weibo.com,REJECT
+
+[Rewrite]
+# 本仓库开屏补充 (Rewrite)
+^https?://api\.weibo\.cn/\d+/ad/preload(?=[?#]|$) - reject-dict
+^https?://sdkapp\.uve\.weibo\.com/interface/sdk/sdkconfig\.php(?=[?#]|$) - reject
+^https?://(?:boot\.biz\.weibo\.com/v\d+|bootrealtime\.uve\.weibo\.com/v(?!3/)\d+)/ad/realtime(?=[?#]|$) - reject-200
+
 [Script]
+# 本仓库开屏补充 (Script)
+http-response ^https?://(?:boot\.biz\.weibo\.com/v\d+|bootpreload\.uve\.weibo\.com/v(?!2/)\d+)/ad/preload(?=[?#]|$) script-path=https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_splash_clean.js, requires-body=true, timeout=10, tag=weibo_splash_preload
+http-response ^https?://(?:sdk|wb)app\.uve\.weibo\.com/interface/sdk/sdkad\.php(?=[?#]|$) script-path=https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_splash_clean.js, requires-body=true, timeout=10, tag=weibo_splash_sdk
+http-response ^https?://sdkapp\.uve\.weibo\.com/wbapplua/wbpullad\.lua(?=[?#]|$) script-path=https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_splash_clean.js, requires-body=true, timeout=10, tag=weibo_splash_lua
+
 http-request ^https://api\.weibo\.cn/__qx_weibo_settings__/(?:api/config)?(?=[?#]|$) script-path=https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_json.js, timeout=60, tag=weibo_json
 
 http-request ^https://api\.weibo\.cn/__qx_weibo_settings__/api/(?:save|reset)(?=[?#]|$) script-path=https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_json.js, requires-body=true, timeout=60, tag=weibo_json
@@ -26,4 +41,4 @@ http-response ^https?://wbapp\.uve\.weibo\.com(?:/wbapplua/wbpullad\.lua)(?=[?#]
 http-response ^https?://api\.weibo\.cn/2/messageflow/notice(?=[?#]|$) script-path=https://raw.githubusercontent.com/andykeppel/loon-plugins/main/scripts/weibo_activity_clean.js, requires-body=true, timeout=60, tag=weibo_message_ads, enable={custom}
 
 [MITM]
-hostname = api.weibo.cn, bootpreload.uve.weibo.com, bootrealtime.uve.weibo.com, wbapp.uve.weibo.com, mapi.weibo.cn, api.weibo.com, mapi.weibo.com
+hostname = api.weibo.cn, bootpreload.uve.weibo.com, bootrealtime.uve.weibo.com, wbapp.uve.weibo.com, mapi.weibo.cn, api.weibo.com, mapi.weibo.com, boot.biz.weibo.com, sdkapp.uve.weibo.com
