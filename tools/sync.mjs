@@ -1,12 +1,13 @@
 /**
  * Loon plugin mirror. Display name, author, App Store link and icon are customized.
- * Original author and all generated rules remain untouched.
+ * Original authors retain attribution; local patches apply only to named variants.
  */
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import got from 'got';
+import {patchWeiboSplash} from './weibo-splash.mjs';
 
 const require = createRequire(import.meta.url);
 const repo = process.env.GITHUB_REPOSITORY;
@@ -313,7 +314,7 @@ try {
       plugin = plugin.split(originalPath).join('script-path=' + BASE + '/' + WEIBO_SCRIPT_LOCAL);
       if (spec.filename === 'WeiboCombined.plugin') {
         plugin = plugin.replace('#!name=微博助手合并版', '#!name=微博助手合并版');
-        plugin = patchWeiboCombined(plugin);
+        plugin = patchWeiboSplash(patchWeiboCombined(plugin), BASE);
       }
 
     }
@@ -328,6 +329,9 @@ try {
       auditReport.plugins[spec.filename].originalScriptSha256 = sha256(weiboScript);
       auditReport.plugins[spec.filename].mirroredScript = BASE + '/' + WEIBO_SCRIPT_LOCAL;
       auditReport.plugins[spec.filename].localPatches = [];
+    }
+    if (spec.filename === 'WeiboCombined.plugin') {
+      auditReport.plugins[spec.filename].localPatches = ['messageflow_activity', 'splash_supplement'];
     }
     console.log(`Converted and validated: ${spec.filename} (${Buffer.byteLength(plugin)} bytes)`);
   }
